@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài 24 - Nguyên Tố Nhóm IA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Đã loại bỏ SDK bên ngoài để dùng LocalStorage ổn định hơn -->
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&amp;family=Baloo+2:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    * {
+      font-family: 'Quicksand', sans-serif;
+    }
+    .game-title {
+      font-family: 'Baloo 2', cursive;
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    @keyframes bounce-in {
+      0% { transform: scale(0.3); opacity: 0; }
+      50% { transform: scale(1.05); }
+      70% { transform: scale(0.9); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes confetti {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100px) rotate(720deg); opacity: 0; }
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+    .animate-shake { animation: shake 0.5s ease-in-out; }
+    .animate-bounce-in { animation: bounce-in 0.6s ease-out; }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    .correct-answer { 
+      background: linear-gradient(135deg, #10b981, #059669) !important; 
+      color: white !important;
+      transform: scale(1.02);
+    }
+    .wrong-answer { 
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important; 
+      color: white !important;
+    }
+    .option-btn:not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    .progress-fill {
+      transition: width 0.3s ease;
+    }
+    .timer-urgent {
+      color: #ef4444;
+      animation: pulse 0.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+    .element-badge {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .scroll-area {
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .scroll-area::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-area::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 3px;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: #c7d2fe;
+      border-radius: 3px;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full w-full m-0 p-0 overflow-auto" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);">
+  <div id="app" class="w-full min-h-full p-4 md:p-6"><!-- Start Screen -->
+   <div id="start-screen" class="max-w-2xl mx-auto">
+    <div class="glass-card rounded-3xl shadow-2xl p-6 md:p-8 text-center"><!-- Decorative Elements -->
+     <div class="flex justify-center gap-3 mb-4"><span class="element-badge text-white px-3 py-1 rounded-full text-sm font-bold animate-float">Li</span> <span class="element-badge text-white px-3 py-1 rounded-full text-sm font-bold animate-float" style="animation-delay: 0.2s">Na</span> <span class="element-badge text-white px-3 py-1 rounded-full text-sm font-bold animate-float" style="animation-delay: 0.4s">K</span> <span class="element-badge text-white px-3 py-1 rounded-full text-sm font-bold animate-float" style="animation-delay: 0.6s">Rb</span> <span class="element-badge text-white px-3 py-1 rounded-full text-sm font-bold animate-float" style="animation-delay: 0.8s">Cs</span>
+     </div>
+     <div class="mb-2"><span class="text-4xl">🧪</span>
+     </div>
+     <h1 id="main-title" class="game-title text-2xl md:text-4xl font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">BÀI 24 – NGUYÊN TỐ NHÓM IA</h1>
+     <p class="text-gray-600 mb-1 text-sm md:text-base">Kim loại kiềm - Hóa học 12 KNTT</p>
+     <p id="teacher-credit" class="text-gray-500 text-xs md:text-sm mb-6">Giáo viên thiết kế: <span class="font-semibold text-purple-600">Nguyễn Mạnh Hưng</span></p>
+     <div class="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-4 md:p-6 mb-6">
+      <div class="grid gap-4">
+       <div><label class="block text-left text-sm font-semibold text-gray-700 mb-2"> 👤 Họ và tên </label> <input type="text" id="student-name" placeholder="Nhập họ và tên của bạn..." class="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-gray-700">
+       </div>
+       <div><label class="block text-left text-sm font-semibold text-gray-700 mb-2"> 🏫 Lớp </label> <input type="text" id="student-class" placeholder="Ví dụ: 12A1" class="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-gray-700">
+       </div>
+      </div>
+     </div>
+     <div class="bg-amber-50 rounded-xl p-4 mb-6 text-left">
+      <h3 class="font-bold text-amber-700 mb-2 flex items-center gap-2"><span>📋</span> Hướng dẫn</h3>
+      <ul class="text-sm text-amber-800 space-y-1">
+       <li>• 25 câu hỏi, mỗi câu 0,4 điểm (tổng 10 điểm)</li>
+       <li>• Thời gian: Nhận biết 15s | Thông hiểu 30s | Vận dụng 120s</li>
+       <li>• Chọn đáp án đúng trước khi hết giờ</li>
+      </ul>
+     </div><button id="start-btn" onclick="startGame()" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-lg rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all transform hover:scale-[1.02] active:scale-[0.98] shadow-lg animate-pulse-glow"> 🚀 BẮT ĐẦU CHƠI </button> <button onclick="showTeacherPanel()" class="mt-4 text-sm text-gray-500 hover:text-purple-600 transition-colors underline"> 🔐 Khu vực giáo viên </button>
+    </div>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="max-w-3xl mx-auto hidden">
+    <div class="glass-card rounded-3xl shadow-2xl p-4 md:p-6"><!-- Header -->
+     <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+      <div class="flex items-center gap-2"><span class="text-2xl">🧪</span> <span id="game-player-name" class="font-bold text-purple-700 text-sm md:text-base"></span>
+      </div>
+      <div class="flex items-center gap-4">
+       <div class="bg-gradient-to-r from-amber-400 to-orange-500 text-white px-3 py-1 rounded-full font-bold text-sm">
+        ⭐ <span id="current-score">0</span> điểm
+       </div>
+      </div>
+     </div><!-- Progress Bar -->
+     <div class="mb-4">
+      <div class="flex justify-between text-sm text-gray-600 mb-1"><span>Câu <span id="question-number">1</span>/25</span> <span id="question-level" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">Nhận biết</span>
+      </div>
+      <div class="h-3 bg-gray-200 rounded-full overflow-hidden">
+       <div id="progress-bar" class="progress-fill h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full" style="width: 4%"></div>
+      </div>
+     </div><!-- Timer -->
+     <div class="flex justify-center mb-4">
+      <div id="timer-display" class="bg-gray-100 px-6 py-2 rounded-full flex items-center gap-2"><span>⏱️</span> <span id="timer" class="font-bold text-xl text-gray-700">15</span> <span class="text-gray-500 text-sm">giây</span>
+      </div>
+     </div><!-- Question -->
+     <div id="question-container" class="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-4 md:p-6 mb-4">
+      <p id="question-text" class="text-base md:text-lg font-semibold text-gray-800 leading-relaxed"></p>
+     </div><!-- Options -->
+     <div id="options-container" class="grid gap-3 mb-4"><!-- Options will be rendered here -->
+     </div><!-- Feedback -->
+     <div id="feedback-container" class="hidden animate-bounce-in">
+      <div id="feedback-box" class="rounded-xl p-4 text-center">
+       <p id="feedback-icon" class="text-4xl mb-2"></p>
+       <p id="feedback-text" class="font-bold text-lg mb-1"></p>
+       <p id="feedback-explanation" class="text-sm"></p>
+      </div>
+     </div><!-- Next Button --> <button id="next-btn" onclick="nextQuestion()" class="hidden w-full py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-bold rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all mt-4"> Câu tiếp theo ➡️ </button>
+    </div>
+   </div><!-- Result Screen -->
+   <div id="result-screen" class="max-w-2xl mx-auto hidden">
+    <div class="glass-card rounded-3xl shadow-2xl p-6 md:p-8 text-center animate-bounce-in">
+     <div id="result-emoji" class="text-6xl mb-4">
+      🎉
+     </div>
+     <h2 class="game-title text-2xl md:text-3xl font-bold text-gray-800 mb-2">Hoàn thành bài kiểm tra!</h2>
+     <p id="result-player" class="text-gray-600 mb-6"></p>
+     <div class="bg-gradient-to-r from-indigo-100 to-purple-100 rounded-2xl p-6 mb-6">
+      <div class="text-5xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2"><span id="final-score">0</span>/100
+      </div>
+      <p class="text-gray-600">điểm</p>
+      <div class="mt-4 grid grid-cols-2 gap-4 text-sm">
+       <div class="bg-white rounded-xl p-3">
+        <p class="text-green-600 font-bold text-xl" id="correct-count">0</p>
+        <p class="text-gray-500">Câu đúng</p>
+       </div>
+       <div class="bg-white rounded-xl p-3">
+        <p class="text-red-500 font-bold text-xl" id="wrong-count">0</p>
+        <p class="text-gray-500">Câu sai</p>
+       </div>
+      </div>
+     </div>
+     <div id="result-message" class="bg-green-50 rounded-xl p-4 mb-6 text-green-700"></div><button onclick="restartGame()" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-lg rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all"> 🔄 Chơi lại </button>
+    </div>
+   </div><!-- Teacher Panel -->
+   <div id="teacher-panel" class="max-w-4xl mx-auto hidden">
+    <div class="glass-card rounded-3xl shadow-2xl p-4 md:p-6">
+     <div class="flex justify-between items-center mb-6">
+      <h2 class="game-title text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2"><span>👨‍🏫</span> Quản lý kết quả</h2><button onclick="hideTeacherPanel()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+     </div>
+     <div class="flex flex-wrap gap-3 mb-6"><button onclick="downloadResults()" class="flex-1 min-w-[140px] py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold rounded-xl hover:from-green-600 hover:to-emerald-700 transition-all flex items-center justify-center gap-2"> 📥 Tải Excel </button> <button onclick="showDeleteByClass()" class="flex-1 min-w-[140px] py-3 bg-gradient-to-r from-red-500 to-rose-600 text-white font-semibold rounded-xl hover:from-red-600 hover:to-rose-700 transition-all flex items-center justify-center gap-2"> 🗑️ Xóa theo lớp </button>
+     </div><!-- Delete by class section -->
+     <div id="delete-by-class" class="hidden bg-red-50 rounded-xl p-4 mb-4"><label class="block text-sm font-semibold text-red-700 mb-2">Nhập tên lớp cần xóa:</label>
+      <div class="flex gap-2"><input type="text" id="delete-class-input" placeholder="Ví dụ: 12A1" class="flex-1 px-4 py-2 rounded-lg border-2 border-red-200 focus:border-red-500 outline-none"> <button onclick="deleteByClass()" class="px-4 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition-all"> Xóa </button> <button onclick="hideDeleteByClass()" class="px-4 py-2 bg-gray-400 text-white font-semibold rounded-lg hover:bg-gray-500 transition-all"> Hủy </button>
+      </div>
+     </div><!-- Results Table -->
+     <div class="bg-gray-50 rounded-xl overflow-hidden">
+      <div class="scroll-area">
+       <table class="w-full">
+        <thead class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white sticky top-0">
+         <tr>
+          <th class="py-3 px-3 text-left text-sm">STT</th>
+          <th class="py-3 px-3 text-left text-sm">Họ và tên</th>
+          <th class="py-3 px-3 text-left text-sm">Lớp</th>
+          <th class="py-3 px-3 text-center text-sm">Điểm</th>
+          <th class="py-3 px-3 text-center text-sm">Đúng</th>
+          <th class="py-3 px-3 text-left text-sm">Thời gian</th>
+         </tr>
+        </thead>
+        <tbody id="results-table-body">
+         <tr>
+          <td colspan="6" class="py-8 text-center text-gray-500">Chưa có kết quả nào</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+     <p id="total-results" class="text-sm text-gray-500 mt-3 text-center"></p>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Configuration
+    const defaultConfig = {
+      game_title: "BÀI 24 – NGUYÊN TỐ NHÓM IA",
+      teacher_name: "Nguyễn Mạnh Hưng"
+    };
+    
+    // STORAGE KEY cho LocalStorage
+    const STORAGE_KEY = 'bai24_nhom_ia_results';
+
+    let config = { ...defaultConfig };
+    let allResults = [];
+    
+    // Questions Database - 25 questions
+    const questions = [
+      // NHẬN BIẾT (9 câu) - 15 giây
+      {
+        id: 1,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "Các nguyên tố nhóm IA trong bảng tuần hoàn còn được gọi là gì?",
+        options: ["Kim loại kiềm", "Kim loại kiềm thổ", "Kim loại chuyển tiếp", "Á kim"],
+        correct: 0,
+        explanation: "Các nguyên tố nhóm IA (Li, Na, K, Rb, Cs, Fr) được gọi là kim loại kiềm vì hydroxide của chúng là những base mạnh."
+      },
+      {
+        id: 2,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "Cấu hình electron lớp ngoài cùng của các nguyên tố nhóm IA là gì?",
+        options: ["ns¹", "ns²", "ns²np¹", "ns²np²"],
+        correct: 0,
+        explanation: "Kim loại kiềm có cấu hình electron lớp ngoài cùng là ns¹, với 1 electron hóa trị."
+      },
+      {
+        id: 3,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "Nguyên tố nào sau đây KHÔNG thuộc nhóm IA?",
+        options: ["Magnesium (magie)", "Lithium (liti)", "Potassium (kali)", "Sodium (natri)"],
+        correct: 0,
+        explanation: "Magnesium (Mg) thuộc nhóm IIA (kim loại kiềm thổ), không phải nhóm IA."
+      },
+      {
+        id: 4,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "Kim loại kiềm có đặc điểm vật lí nào sau đây?",
+        options: ["Mềm, nhẹ, nhiệt độ nóng chảy thấp", "Cứng, nặng, nhiệt độ nóng chảy cao", "Mềm, nặng, nhiệt độ nóng chảy cao", "Cứng, nhẹ, nhiệt độ nóng chảy thấp"],
+        correct: 0,
+        explanation: "Kim loại kiềm mềm (có thể cắt bằng dao), nhẹ (khối lượng riêng nhỏ) và có nhiệt độ nóng chảy thấp."
+      },
+      {
+        id: 5,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "Sodium (natri) được bảo quản trong môi trường nào?",
+        options: ["Dầu hỏa (oil)", "Nước", "Không khí", "Dung dịch muối"],
+        correct: 0,
+        explanation: "Sodium rất hoạt động, phản ứng mãnh liệt với nước và oxygen nên phải bảo quản trong dầu hỏa."
+      },
+      {
+        id: 6,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "Công thức hóa học của muối ăn (sodium chloride) là gì?",
+        options: ["NaCl", "KCl", "NaOH", "Na₂SO₄"],
+        correct: 0,
+        explanation: "Muối ăn có công thức NaCl (sodium chloride), là hợp chất ion giữa Na⁺ và Cl⁻."
+      },
+      {
+        id: 7,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "Kim loại kiềm có màu gì khi mới cắt?",
+        options: ["Trắng bạc", "Vàng", "Đỏ", "Xanh"],
+        correct: 0,
+        explanation: "Kim loại kiềm có màu trắng bạc sáng khi mới cắt, sau đó nhanh chóng bị xỉn do phản ứng với oxygen trong không khí."
+      },
+      {
+        id: 8,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "NaOH và KOH thuộc loại hợp chất nào?",
+        options: ["Base mạnh", "Acid mạnh", "Muối", "Basic oxide"],
+        correct: 0,
+        explanation: "NaOH (sodium hydroxide) và KOH (potassium hydroxide) là những base mạnh, phân ly hoàn toàn trong nước."
+      },
+      {
+        id: 9,
+        level: "nhan-biet",
+        levelText: "Nhận biết",
+        time: 15,
+        question: "Số electron hóa trị của các nguyên tố nhóm IA là bao nhiêu?",
+        options: ["1", "2", "3", "7"],
+        correct: 0,
+        explanation: "Nguyên tố nhóm IA có 1 electron ở lớp ngoài cùng (ns¹), đây là electron hóa trị duy nhất."
+      },
+      
+      // THÔNG HIỂU (9 câu) - 30 giây
+      {
+        id: 10,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "Tại sao kim loại kiềm có tính khử mạnh?",
+        options: [
+          "Vì dễ nhường 1 electron hóa trị",
+          "Vì dễ nhận thêm electron",
+          "Vì có nhiều electron lớp ngoài cùng",
+          "Vì có độ âm điện lớn"
+        ],
+        correct: 0,
+        explanation: "Kim loại kiềm chỉ có 1 electron hóa trị, năng lượng ion hóa thấp nên rất dễ nhường electron, thể hiện tính khử mạnh."
+      },
+      {
+        id: 11,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "Khi cho Sodium (natri) vào nước, hiện tượng quan sát được là gì?",
+        options: [
+          "Sodium nóng chảy thành giọt tròn, chạy trên mặt nước, có khí thoát ra",
+          "Sodium chìm xuống đáy, không có phản ứng",
+          "Sodium tan từ từ, dung dịch chuyển màu xanh",
+          "Sodium bốc cháy ngay lập tức với ngọn lửa đỏ"
+        ],
+        correct: 0,
+        explanation: "Sodium nhẹ hơn nước, phản ứng tỏa nhiệt làm nó nóng chảy thành giọt tròn chạy trên mặt nước, giải phóng khí hydrogen."
+      },
+      {
+        id: 12,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "So sánh tính kim loại của Li, Na, K theo thứ tự tăng dần:",
+        options: ["Li < Na < K", "K < Na < Li", "Na < Li < K", "Li < K < Na"],
+        correct: 0,
+        explanation: "Trong cùng nhóm IA, từ trên xuống dưới, bán kính nguyên tử tăng nên electron hóa trị dễ bị tách ra hơn, tính kim loại tăng."
+      },
+      {
+        id: 13,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "Tại sao nhiệt độ nóng chảy của kim loại kiềm giảm từ Li đến Cs?",
+        options: [
+          "Vì bán kính nguyên tử tăng, liên kết kim loại yếu đi",
+          "Vì số electron tăng, lực hút hạt nhân mạnh hơn",
+          "Vì khối lượng nguyên tử giảm dần",
+          "Vì độ âm điện tăng dần"
+        ],
+        correct: 0,
+        explanation: "Khi bán kính nguyên tử tăng, khoảng cách giữa các ion dương tăng, liên kết kim loại yếu đi nên nhiệt độ nóng chảy giảm."
+      },
+      {
+        id: 14,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "Phản ứng của kim loại kiềm với oxygen tạo ra sản phẩm gì?",
+        options: [
+          "Basic oxide (như Na₂O, K₂O)",
+          "Acidic oxide",
+          "Muối",
+          "Acid"
+        ],
+        correct: 0,
+        explanation: "Kim loại kiềm tác dụng với oxygen tạo basic oxide: 4Na + O₂ → 2Na₂O. Đây là những oxide có tính base mạnh."
+      },
+      {
+        id: 15,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "Vì sao không thể điều chế kim loại kiềm bằng phương pháp điện phân dung dịch?",
+        options: [
+          "Vì kim loại kiềm phản ứng ngay với nước",
+          "Vì kim loại kiềm không tan trong nước",
+          "Vì kim loại kiềm quá cứng",
+          "Vì kim loại kiềm không dẫn điện"
+        ],
+        correct: 0,
+        explanation: "Kim loại kiềm rất hoạt động, nếu tạo thành ở catod sẽ phản ứng ngay với nước, nên phải điện phân nóng chảy."
+      },
+      {
+        id: 16,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "Dung dịch sau phản ứng của Sodium với nước có môi trường gì?",
+        options: ["Môi trường base (pH > 7)", "Môi trường acid (pH < 7)", "Môi trường trung tính (pH = 7)", "Không xác định được"],
+        correct: 0,
+        explanation: "2Na + 2H₂O → 2NaOH + H₂↑. Sản phẩm NaOH là base mạnh nên dung dịch có môi trường base, pH > 7."
+      },
+      {
+        id: 17,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "Giải thích tại sao kim loại kiềm đều có tính khử mạnh hơn các kim loại khác?",
+        options: [
+          "Do năng lượng ion hóa thứ nhất nhỏ nhất trong các chu kỳ",
+          "Do có nhiều electron nhất",
+          "Do có độ âm điện lớn nhất",
+          "Do có bán kính nguyên tử nhỏ nhất"
+        ],
+        correct: 0,
+        explanation: "Kim loại kiềm có năng lượng ion hóa thứ nhất nhỏ nhất trong chu kỳ, dễ mất electron nhất nên có tính khử mạnh nhất."
+      },
+      {
+        id: 18,
+        level: "thong-hieu",
+        levelText: "Thông hiểu",
+        time: 30,
+        question: "Khi Potassium (kali) cháy trong không khí, ngọn lửa có màu gì?",
+        options: ["Màu tím", "Màu vàng", "Màu đỏ", "Màu xanh lục"],
+        correct: 0,
+        explanation: "Mỗi kim loại kiềm khi cháy cho màu ngọn lửa đặc trưng: Li (đỏ tía), Na (vàng), K (tím). Đây là cơ sở để nhận biết."
+      },
+      
+      // VẬN DỤNG (7 câu) - 120 giây
+      {
+        id: 19,
+        level: "van-dung",
+        levelText: "Vận dụng",
+        time: 120,
+        question: "Trong phòng thí nghiệm, một mẩu Sodium bị rơi xuống sàn nhà ẩm. Cách xử lý an toàn nhất là gì?",
+        options: [
+          "Dùng cát khô phủ lên rồi thu gom",
+          "Dội nước để rửa trôi",
+          "Dùng tay nhặt lên nhanh chóng",
+          "Để yên và chờ nó tự khô"
+        ],
+        correct: 0,
+        explanation: "Sodium phản ứng mãnh liệt với nước (kể cả hơi ẩm). Dùng cát khô phủ lên sẽ cách ly với không khí ẩm và thu gom an toàn."
+      },
+      {
+        id: 20,
+        level: "van-dung",
+        levelText: "Vận dụng",
+        time: 120,
+        question: "Một học sinh thực hiện thí nghiệm: cho mẩu Sodium nhỏ vào cốc nước có vài giọt phenolphtalein. Dự đoán hiện tượng?",
+        options: [
+          "Sodium nóng chảy, chạy trên mặt nước, có khí thoát ra, dung dịch chuyển hồng",
+          "Sodium chìm xuống đáy, dung dịch không đổi màu",
+          "Sodium tan từ từ, dung dịch chuyển màu xanh",
+          "Không có phản ứng xảy ra"
+        ],
+        correct: 0,
+        explanation: "Na + H₂O → NaOH + H₂↑. Nhiệt phản ứng làm Na nóng chảy. NaOH tạo thành làm phenolphtalein chuyển hồng (môi trường base)."
+      },
+      {
+        id: 21,
+        level: "van-dung",
+        levelText: "Vận dụng",
+        time: 120,
+        question: "Tại sao trong sản xuất xà phòng, người ta sử dụng NaOH hoặc KOH?",
+        options: [
+          "Vì NaOH và KOH là base mạnh, phản ứng với chất béo tạo xà phòng (phản ứng xà phòng hóa)",
+          "Vì NaOH và KOH là acid mạnh",
+          "Vì NaOH và KOH có màu trắng đẹp",
+          "Vì NaOH và KOH rẻ tiền nhất"
+        ],
+        correct: 0,
+        explanation: "Phản ứng xà phòng hóa: Chất béo + NaOH → Xà phòng + Glycerol. NaOH, KOH là base mạnh cần thiết cho phản ứng này."
+      },
+      {
+        id: 22,
+        level: "van-dung",
+        levelText: "Vận dụng",
+        time: 120,
+        question: "Trong nông nghiệp, phân kali (chứa potassium compounds) có vai trò gì đối với cây trồng?",
+        options: [
+          "Giúp cây tăng sức đề kháng, chịu hạn, chịu rét, quả ngọt hơn",
+          "Giúp cây phát triển lá xanh tốt",
+          "Giúp rễ cây phát triển mạnh",
+          "Giúp cây ra hoa nhiều hơn"
+        ],
+        correct: 0,
+        explanation: "Potassium (K) giúp điều hòa áp suất thẩm thấu, tăng khả năng chống chịu sâu bệnh, hạn, rét và tăng chất lượng nông sản."
+      },
+      {
+        id: 23,
+        level: "van-dung",
+        levelText: "Vận dụng",
+        time: 120,
+        question: "Lithium được sử dụng rộng rãi trong công nghệ pin. Ưu điểm của pin lithium-ion là gì?",
+        options: [
+          "Nhẹ, dung lượng cao, có thể sạc lại nhiều lần",
+          "Nặng, dung lượng thấp, không thể sạc lại",
+          "Rẻ tiền, không gây ô nhiễm môi trường",
+          "Hoạt động tốt ở nhiệt độ rất cao"
+        ],
+        correct: 0,
+        explanation: "Li là kim loại nhẹ nhất, có thế điện cực âm nhất nên pin Li-ion có mật độ năng lượng cao, nhẹ và sạc được nhiều lần."
+      },
+      {
+        id: 24,
+        level: "van-dung",
+        levelText: "Vận dụng",
+        time: 120,
+        question: "Một công nhân làm việc với Sodium cần trang bị bảo hộ như thế nào và tại sao?",
+        options: [
+          "Găng tay chống hóa chất, kính bảo hộ, không để tiếp xúc với nước vì Na phản ứng mãnh liệt",
+          "Chỉ cần đeo khẩu trang vì Na bay hơi độc",
+          "Không cần bảo hộ vì Na an toàn",
+          "Mặc áo mưa vì Na có thể phát nổ"
+        ],
+        correct: 0,
+        explanation: "Sodium phản ứng rất mạnh với nước và hơi ẩm, có thể gây bỏng và cháy. Cần găng tay, kính bảo hộ và tránh xa nguồn nước."
+      },
+      {
+        id: 25,
+        level: "van-dung",
+        levelText: "Vận dụng",
+        time: 120,
+        question: "Tại sao trong y tế, dung dịch NaCl 0.9% (nước muối sinh lý) được sử dụng để truyền dịch cho bệnh nhân?",
+        options: [
+          "Vì nồng độ NaCl 0.9% đẳng trương với máu, không gây vỡ hoặc teo tế bào hồng cầu",
+          "Vì NaCl có tính sát khuẩn mạnh",
+          "Vì NaCl giúp tăng huyết áp nhanh chóng",
+          "Vì NaCl là chất dinh dưỡng quan trọng nhất"
+        ],
+        correct: 0,
+        explanation: "Dung dịch NaCl 0.9% có áp suất thẩm thấu bằng với máu (đẳng trương), không làm nước di chuyển vào/ra tế bào hồng cầu, an toàn khi truyền."
+      }
+    ];
+    
+    // Game State
+    let currentQuestion = 0;
+    let score = 0;
+    let correctAnswers = 0;
+    let timer = null;
+    let timeLeft = 0;
+    let studentName = "";
+    let studentClass = "";
+    let gameStartTime = 0;
+    let shuffledQuestions = [];
+    
+    // --- LOCAL STORAGE HELPERS ---
+    
+    function getStoredResults() {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+    }
+
+    function saveStoredResult(result) {
+        const results = getStoredResults();
+        results.push(result);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
+    }
+
+    function deleteStoredResults(filterFn) {
+        let results = getStoredResults();
+        if (filterFn) {
+            results = results.filter(filterFn);
+        } else {
+            results = []; // Clear all if no filter
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
+    }
+
+    // Shuffle array helper
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+    
+    // Shuffle options and track correct answer
+    function shuffleOptions(question) {
+      const originalOptions = question.options;
+      const correctOption = originalOptions[question.correct];
+      const shuffledOptions = shuffleArray(originalOptions);
+      const newCorrectIndex = shuffledOptions.indexOf(correctOption);
+      return {
+        ...question,
+        options: shuffledOptions,
+        correct: newCorrectIndex
+      };
+    }
+    
+    // Initialize (Simpler than SDK)
+    function initGame() {
+      updateUI();
+      // Load results initially for teacher panel if needed
+      allResults = getStoredResults();
+    }
+    
+    function updateUI() {
+      const titleEl = document.getElementById('main-title');
+      const teacherEl = document.getElementById('teacher-credit');
+      
+      if (titleEl) {
+        titleEl.textContent = config.game_title || defaultConfig.game_title;
+      }
+      if (teacherEl) {
+        teacherEl.innerHTML = `Giáo viên thiết kế: <span class="font-semibold text-purple-600">${config.teacher_name || defaultConfig.teacher_name}</span>`;
+      }
+    }
+    
+    // Start Game
+    function startGame() {
+      studentName = document.getElementById('student-name').value.trim();
+      studentClass = document.getElementById('student-class').value.trim();
+      
+      if (!studentName) {
+        showInlineError('student-name', 'Vui lòng nhập họ và tên');
+        return;
+      }
+      if (!studentClass) {
+        showInlineError('student-class', 'Vui lòng nhập lớp');
+        return;
+      }
+      
+      // Reset game state
+      currentQuestion = 0;
+      score = 0;
+      correctAnswers = 0;
+      gameStartTime = Date.now();
+      
+      // Shuffle questions and their options
+      shuffledQuestions = questions.map(q => shuffleOptions(q));
+      
+      // Show game screen
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('game-player-name').textContent = studentName + ' - ' + studentClass;
+      
+      loadQuestion();
+    }
+    
+    function showInlineError(inputId, message) {
+      const input = document.getElementById(inputId);
+      input.classList.add('border-red-500');
+      input.placeholder = message;
+      input.focus();
+      setTimeout(() => {
+        input.classList.remove('border-red-500');
+        input.placeholder = inputId === 'student-name' ? 'Nhập họ và tên của bạn...' : 'Ví dụ: 12A1';
+      }, 2000);
+    }
+    
+    // Load Question
+    function loadQuestion() {
+      if (currentQuestion >= shuffledQuestions.length) {
+        endGame();
+        return;
+      }
+      
+      const q = shuffledQuestions[currentQuestion];
+      
+      // Update UI
+      document.getElementById('question-number').textContent = currentQuestion + 1;
+      document.getElementById('progress-bar').style.width = ((currentQuestion + 1) / shuffledQuestions.length * 100) + '%';
+      document.getElementById('question-text').textContent = q.question;
+      
+      // Update level badge
+      const levelBadge = document.getElementById('question-level');
+      levelBadge.textContent = q.levelText;
+      levelBadge.className = 'px-2 py-0.5 rounded-full text-xs font-semibold ';
+      if (q.level === 'nhan-biet') {
+        levelBadge.className += 'bg-blue-100 text-blue-700';
+      } else if (q.level === 'thong-hieu') {
+        levelBadge.className += 'bg-amber-100 text-amber-700';
+      } else {
+        levelBadge.className += 'bg-purple-100 text-purple-700';
+      }
+      
+      // Render options
+      const optionsContainer = document.getElementById('options-container');
+      const labels = ['A', 'B', 'C', 'D'];
+      optionsContainer.innerHTML = q.options.map((opt, idx) => `
+        <button onclick="selectAnswer(${idx})" 
+          class="option-btn w-full p-3 md:p-4 text-left bg-white border-2 border-gray-200 rounded-xl hover:border-indigo-400 transition-all flex items-start gap-3">
+          <span class="flex-shrink-0 w-8 h-8 bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-lg flex items-center justify-center font-bold text-sm">${labels[idx]}</span>
+          <span class="text-gray-700 text-sm md:text-base">${opt}</span>
+        </button>
+      `).join('');
+      
+      // Hide feedback and next button
+      document.getElementById('feedback-container').classList.add('hidden');
+      document.getElementById('next-btn').classList.add('hidden');
+      
+      // Start timer
+      startTimer(q.time);
+    }
+    
+    // Timer
+    function startTimer(seconds) {
+      clearInterval(timer);
+      timeLeft = seconds;
+      updateTimerDisplay();
+      
+      timer = setInterval(() => {
+        timeLeft--;
+        updateTimerDisplay();
+        
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+    
+    function updateTimerDisplay() {
+      const timerEl = document.getElementById('timer');
+      timerEl.textContent = timeLeft;
+      
+      if (timeLeft <= 5) {
+        timerEl.classList.add('timer-urgent');
+      } else {
+        timerEl.classList.remove('timer-urgent');
+      }
+    }
+    
+    function handleTimeout() {
+      // Disable all options
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach(btn => btn.disabled = true);
+      
+      // Show correct answer
+      const q = shuffledQuestions[currentQuestion];
+      buttons[q.correct].classList.add('correct-answer');
+      
+      showFeedback(false, "⏰ Hết giờ!", q.explanation);
+    }
+    
+    // Select Answer
+    function selectAnswer(idx) {
+      clearInterval(timer);
+      
+      const q = shuffledQuestions[currentQuestion];
+      const isCorrect = idx === q.correct;
+      
+      // Disable all buttons
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach(btn => btn.disabled = true);
+      
+      // Highlight answers
+      if (isCorrect) {
+        buttons[idx].classList.add('correct-answer');
+        score += 4; // 0.4 điểm = 4 điểm trong thang 100
+        correctAnswers++;
+      } else {
+        buttons[idx].classList.add('wrong-answer');
+        buttons[idx].classList.add('animate-shake');
+        buttons[q.correct].classList.add('correct-answer');
+      }
+      
+      // Update score display
+      document.getElementById('current-score').textContent = score;
+      
+      // Show feedback
+      showFeedback(
+        isCorrect,
+        isCorrect ? "🎉 Chính xác!" : "❌ Chưa đúng!",
+        q.explanation
+      );
+    }
+    
+    function showFeedback(isCorrect, text, explanation) {
+      const container = document.getElementById('feedback-container');
+      const box = document.getElementById('feedback-box');
+      
+      container.classList.remove('hidden');
+      box.className = 'rounded-xl p-4 text-center ' + (isCorrect ? 'bg-green-50' : 'bg-red-50');
+      
+      document.getElementById('feedback-icon').textContent = isCorrect ? '✅' : '💡';
+      document.getElementById('feedback-text').textContent = text;
+      document.getElementById('feedback-text').className = 'font-bold text-lg mb-1 ' + (isCorrect ? 'text-green-700' : 'text-red-700');
+      document.getElementById('feedback-explanation').textContent = explanation;
+      document.getElementById('feedback-explanation').className = 'text-sm ' + (isCorrect ? 'text-green-600' : 'text-red-600');
+      
+      document.getElementById('next-btn').classList.remove('hidden');
+    }
+    
+    // Next Question
+    function nextQuestion() {
+      currentQuestion++;
+      loadQuestion();
+    }
+    
+    // End Game
+    function endGame() {
+      clearInterval(timer);
+      
+      const timeTaken = Math.round((Date.now() - gameStartTime) / 1000);
+      const wrongCount = 25 - correctAnswers;
+      const realScore = (score / 10).toFixed(1); // Điểm thực tế trên thang 10
+      
+      // Show result screen
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+      
+      document.getElementById('result-player').textContent = `${studentName} - Lớp ${studentClass}`;
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('correct-count').textContent = correctAnswers;
+      document.getElementById('wrong-count').textContent = wrongCount;
+      
+      // Result message based on score
+      let emoji = '🎉';
+      let message = '';
+      if (score >= 90) {
+        emoji = '🏆';
+        message = 'Xuất sắc! Bạn đã nắm vững kiến thức về kim loại kiềm!';
+      } else if (score >= 70) {
+        emoji = '🌟';
+        message = 'Tốt lắm! Bạn hiểu khá tốt về nguyên tố nhóm IA!';
+      } else if (score >= 50) {
+        emoji = '💪';
+        message = 'Khá tốt! Hãy ôn tập thêm để nắm chắc kiến thức nhé!';
+      } else {
+        emoji = '📚';
+        message = 'Cần cố gắng hơn! Hãy đọc lại bài và thử lại nhé!';
+      }
+      
+      document.getElementById('result-emoji').textContent = emoji;
+      document.getElementById('result-message').textContent = message;
+      
+      // --- SAVING RESULT TO LOCAL STORAGE ---
+      const resultData = {
+          student_name: studentName,
+          student_class: studentClass,
+          score: score,
+          total_questions: 25,
+          correct_answers: correctAnswers,
+          completed_at: new Date().toISOString(),
+          time_taken: timeTaken
+      };
+      
+      saveStoredResult(resultData);
+      console.log('Result saved:', resultData);
+    }
+    
+    // Restart Game
+    function restartGame() {
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      document.getElementById('student-name').value = studentName;
+      document.getElementById('student-class').value = studentClass;
+    }
+    
+    // Teacher Panel Functions
+    function showTeacherPanel() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('teacher-panel').classList.remove('hidden');
+      // Load latest results
+      allResults = getStoredResults();
+      updateResultsTable();
+    }
+    
+    function hideTeacherPanel() {
+      document.getElementById('teacher-panel').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+    }
+    
+    function updateResultsTable() {
+      const tbody = document.getElementById('results-table-body');
+      const totalEl = document.getElementById('total-results');
+      
+      if (!allResults || allResults.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-gray-500">Chưa có kết quả nào</td></tr>';
+        totalEl.textContent = '';
+        return;
+      }
+      
+      // Sort by completion time (newest first)
+      const sorted = [...allResults].sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
+      
+      tbody.innerHTML = sorted.map((r, idx) => {
+        const date = new Date(r.completed_at);
+        const timeStr = date.toLocaleString('vi-VN', { 
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+        const minutes = Math.floor(r.time_taken / 60);
+        const seconds = r.time_taken % 60;
+        const durationStr = `${minutes}p ${seconds}s`;
+        
+        return `
+          <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}">
+            <td class="py-2 px-3 text-sm">${idx + 1}</td>
+            <td class="py-2 px-3 text-sm font-medium">${r.student_name}</td>
+            <td class="py-2 px-3 text-sm">${r.student_class}</td>
+            <td class="py-2 px-3 text-sm text-center font-bold ${r.score >= 70 ? 'text-green-600' : r.score >= 50 ? 'text-amber-600' : 'text-red-600'}">${r.score}</td>
+            <td class="py-2 px-3 text-sm text-center">${r.correct_answers}/25</td>
+            <td class="py-2 px-3 text-sm text-gray-500">${timeStr}<br><span class="text-xs">(${durationStr})</span></td>
+          </tr>
+        `;
+      }).join('');
+      
+      totalEl.textContent = `Tổng: ${allResults.length} kết quả`;
+    }
+    
+    function showDeleteByClass() {
+      document.getElementById('delete-by-class').classList.remove('hidden');
+    }
+    
+    function hideDeleteByClass() {
+      document.getElementById('delete-by-class').classList.add('hidden');
+      document.getElementById('delete-class-input').value = '';
+    }
+    
+    function deleteByClass() {
+      const className = document.getElementById('delete-class-input').value.trim();
+      if (!className) {
+        document.getElementById('delete-class-input').classList.add('border-red-500');
+        setTimeout(() => document.getElementById('delete-class-input').classList.remove('border-red-500'), 2000);
+        return;
+      }
+      
+      const toDelete = allResults.filter(r => r.student_class === className);
+      if (toDelete.length === 0) {
+        document.getElementById('delete-class-input').placeholder = 'Không tìm thấy lớp này';
+        document.getElementById('delete-class-input').value = '';
+        return;
+      }
+      
+      // Execute delete
+      deleteStoredResults(r => r.student_class !== className);
+      
+      // Refresh UI
+      allResults = getStoredResults();
+      updateResultsTable();
+      hideDeleteByClass();
+      alert(`Đã xóa ${toDelete.length} kết quả của lớp ${className}`);
+    }
+    
+    function downloadResults() {
+      if (!allResults || allResults.length === 0) {
+        return;
+      }
+      
+      // Create CSV content with BOM for UTF-8 support
+      let csv = '\ufeffSTT,Họ và tên,Lớp,Điểm,Số câu đúng,Thời gian hoàn thành,Thời gian làm bài\n';
+      
+      const sorted = [...allResults].sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
+      
+      sorted.forEach((r, idx) => {
+        const date = new Date(r.completed_at);
+        const timeStr = date.toLocaleString('vi-VN');
+        const minutes = Math.floor(r.time_taken / 60);
+        const seconds = r.time_taken % 60;
+        
+        csv += `${idx + 1},"${r.student_name}","${r.student_class}",${r.score},${r.correct_answers}/25,"${timeStr}","${minutes}p ${seconds}s"\n`;
+      });
+      
+      // Download file
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `KetQua_NhomIA_${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.csv`;
+      link.click();
+    }
+    
+    // Initialize on load
+    initGame();
+  </script>
+ </body>
+</html>
